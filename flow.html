@@ -1,0 +1,163 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: #1a1a1a;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <script>
+      new p5(function (p) {
+        const palette = [
+          [180, 150, 155], // dusty rose
+          [160, 130, 140], // mauve
+          [140, 120, 130], // deep mauve
+          [190, 175, 178], // pale pink
+          [150, 145, 155], // blue-grey
+          [170, 160, 168], // silver mauve
+          [120, 105, 115], // dark plum
+          [200, 185, 185], // blush cream
+          [165, 155, 165], // lavender grey
+          [100, 88, 100], // deep purple-grey
+        ];
+
+        let flows = [];
+        const NUM_FLOWS = 18;
+
+        p.setup = function () {
+          p.createCanvas(480, 820);
+          p.noLoop();
+          generateFlows();
+        };
+
+        function generateFlows() {
+          flows = [];
+          for (let i = 0; i < NUM_FLOWS; i++) {
+            let colorIdx = i % palette.length;
+            let c = palette[colorIdx];
+            // Each flow is a set of control points for a bezier-like path
+            flows.push({
+              color: c,
+              width: p.random(18, 50),
+              pts: generatePath(i),
+              highlight: p.random() > 0.75,
+            });
+          }
+        }
+
+        function generatePath(idx) {
+          let pts = [];
+          let segments = 6;
+          let baseX = p.map(idx, 0, NUM_FLOWS, -80, p.width + 80);
+
+          for (let s = 0; s <= segments; s++) {
+            let t = s / segments;
+            let y = t * p.height;
+            // Sinusoidal horizontal drift, each flow offset differently
+            let phase = (idx / NUM_FLOWS) * p.TWO_PI * 1.5;
+            let amp = p.random(60, 140);
+            let freq = p.random(0.8, 1.6);
+            let x = baseX + Math.sin(t * p.PI * freq + phase) * amp;
+            pts.push({ x, y });
+          }
+          return pts;
+        }
+
+        p.draw = function () {
+          // Background gradient
+          for (let y = 0; y < p.height; y++) {
+            let t = y / p.height;
+            let r = p.lerp(130, 100, t);
+            let g = p.lerp(115, 88, t);
+            let b = p.lerp(125, 100, t);
+            p.stroke(r, g, b);
+            p.line(0, y, p.width, y);
+          }
+
+          p.noFill();
+
+          // Draw flows from back to front (wider ones first)
+          let sorted = [...flows].sort((a, b) => b.width - a.width);
+
+          for (let f of sorted) {
+            let [r, g, b] = f.color;
+
+            // Shadow/depth layer
+            p.strokeWeight(f.width + 6);
+            p.stroke(r * 0.55, g * 0.55, b * 0.55, 90);
+            drawCurve(f.pts);
+
+            // Main body
+            p.strokeWeight(f.width);
+            p.stroke(r, g, b, 210);
+            drawCurve(f.pts);
+
+            // Lighter inner sheen
+            p.strokeWeight(f.width * 0.35);
+            p.stroke(
+              Math.min(255, r + 45),
+              Math.min(255, g + 40),
+              Math.min(255, b + 40),
+              130,
+            );
+            drawCurve(f.pts, -f.width * 0.18);
+
+            // Highlight edge line
+            if (f.highlight) {
+              p.strokeWeight(1.5);
+              p.stroke(255, 245, 245, 160);
+              drawCurve(f.pts, -f.width * 0.28);
+            }
+
+            // Dark edge line
+            p.strokeWeight(1);
+            p.stroke(r * 0.4, g * 0.4, b * 0.4, 120);
+            drawCurve(f.pts, f.width * 0.42);
+          }
+
+          // Subtle noise grain overlay
+          p.loadPixels();
+          for (let i = 0; i < p.pixels.length; i += 4) {
+            let noise = (Math.random() - 0.5) * 12;
+            p.pixels[i] = p.constrain(p.pixels[i] + noise, 0, 255);
+            p.pixels[i + 1] = p.constrain(p.pixels[i + 1] + noise, 0, 255);
+            p.pixels[i + 2] = p.constrain(p.pixels[i + 2] + noise, 0, 255);
+          }
+          p.updatePixels();
+        };
+
+        // Draw a smooth curve through points, optionally offset perpendicular
+        function drawCurve(pts, offset = 0) {
+          p.beginShape();
+          p.curveVertex(pts[0].x + offset, pts[0].y);
+          for (let pt of pts) {
+            p.curveVertex(pt.x + offset, pt.y);
+          }
+          let last = pts[pts.length - 1];
+          p.curveVertex(last.x + offset, last.y);
+          p.endShape();
+        }
+
+        p.mousePressed = function () {
+          generateFlows();
+          p.redraw();
+        };
+      });
+    </script>
+  </body>
+</html>

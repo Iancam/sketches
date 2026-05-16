@@ -1,0 +1,11 @@
+{
+  "name": "sketches",
+  "projects": [
+    "experiments",
+    "textBoundsError",
+    "trees",
+    "graphicDesign",
+    "compositionStudies",
+    "squaresColored"
+  ]
+}
