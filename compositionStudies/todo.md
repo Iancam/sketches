@@ -5,3 +5,6 @@
   - [ ] try watercolor style
 
 - [ ] convert all projects to use vite, better project structure
+
+- [x] refactor helpers to composition.js, geometry.js
+- [x] add vertical parameter to generateRoots

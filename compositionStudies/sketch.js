@@ -1,63 +1,38 @@
 import { perpendicularLine } from "./geometry.js";
-import { generateRoots } from "./composition.js";
+import { generateRoots, rectFns } from "./composition.js";
+import { grid } from "./squares.js";
 
 new p5((p) => {
   p.setup = () => {
-    // roots
-    // root 1
-    const dimsIndex = 2;
-    const { roots, cornerPts } = generateRoots(p, {
-      numRoots: dimsIndex,
+    const numRoots = 3;
+    const roots = generateRoots(p, {
+      numRoots,
       vertical: false,
     });
 
-    console.log(roots);
-
-    // points of interest
-    // draw a line from the bottom left to the top right
-
-    const diags = {
-      bl: [cornerPts("p0bl"), cornerPts("p0tr")],
-      tr: [cornerPts("p0bl"), cornerPts("p0tr")],
-      br: [cornerPts("p0tl"), cornerPts("p0br")],
-      tl: [cornerPts("p0tl"), cornerPts("p0br")],
-    };
-
-    console.log("diags", diags);
-    const linesToPerpFoots = {
-      ...diags,
-      trp: perpendicularLine(cornerPts("p0tr"), diags.br),
-      brp: perpendicularLine(cornerPts("p0br"), diags.tr),
-      blp: perpendicularLine(cornerPts("p0bl"), diags.br),
-      tlp: perpendicularLine(cornerPts("p0tl"), diags.tr),
-    };
-    console.log("feet", linesToPerpFoots);
-
-    const linesToRoots = {
-      tr: [cornerPts("p1tr"), cornerPts("p0br")],
-      br: [cornerPts("p1br"), cornerPts("p0tr")],
-      bl: [cornerPts("p1bl"), cornerPts("p0tl")],
-      tl: [cornerPts("p1tl"), cornerPts("p0bl")],
-    };
-
     // draw
-    const dims = roots[dimsIndex - 1];
+    const dims = roots[numRoots - 1];
+    console.log(dims);
     p.createCanvas(dims.w, dims.h);
-    p.background("gray");
+    // p.background("gray");
 
-    Object.values(linesToPerpFoots).forEach(([p1, p2]) => {
-      p.line(p1.x, p1.y, p2.x, p2.y);
+    const { perpFeet, diags, pointsOfInterest } = rectFns(dims);
+
+    grid(p, dims, [perpFeet.bl, diags.tl], 15);
+
+    [diags, perpFeet]
+      .map((obj) => Object.values(obj))
+      .flat()
+      .forEach(([p1, p2]) => {
+        p.line(p1.x, p1.y, p2.x, p2.y);
+      });
+
+    Object.entries(pointsOfInterest).forEach(([name, point]) => {
+      p.ellipse(point.x, point.y, 10, 10);
+      p.fill("red");
+      p.textSize(24);
+      p.text(name, point.x + 10, point.y);
     });
-
-    Object.values(linesToRoots).forEach(([p1, p2]) => {
-      p.stroke("red");
-      p.line(p1.x, p1.y, p2.x, p2.y);
-    });
-
-    // const trIntersect = intersect_point(lines.diag1, lines.tr);
-    // const brIntersect = intersect_point(lines.diag2, lines.br);
-    // const blIntersect = intersect_point(lines.diag1, lines.bl);
-    // const tlIntersect = intersect_point(lines.diag2, lines.tl);
   };
 
   function draw() {

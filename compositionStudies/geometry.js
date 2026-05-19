@@ -170,3 +170,14 @@ export function perpendicularLine(p, [p1, p2]) {
   const foot = perpendicularFoot(p, [p1, p2]);
   return [p, foot];
 }
+
+export function distanceFromLine(p, [p1, p2]) {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const t = Math.max(
+    0,
+    Math.min(1, ((p.x - p1.x) * dx + (p.y - p1.y) * dy) / (dx * dx + dy * dy)),
+  );
+  const closest = { x: p1.x + t * dx, y: p1.y + t * dy };
+  return Math.sqrt((p.x - closest.x) ** 2 + (p.y - closest.y) ** 2);
+}
